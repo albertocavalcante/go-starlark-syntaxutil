@@ -2,12 +2,11 @@ package syntaxutil
 
 import "go.starlark.net/syntax"
 
-// KeywordArg returns the value expression of the named keyword argument
-// in a call, or nil if the argument isn't present.
+// KeywordArg returns the value expression of the named keyword
+// argument in a call, or nil if the argument isn't present.
 //
-// Bazel-Starlark calls represent kwargs as `BinaryExpr{Op: EQ, X: Ident,
-// Y: <value>}` entries in the call's positional-and-keyword Args slice.
-// This helper walks the slice and returns the first match.
+// In go.starlark.net's AST, kwargs are BinaryExpr{Op: EQ, X: Ident,
+// Y: value} entries in the call's combined Args slice.
 func KeywordArg(call *syntax.CallExpr, name string) syntax.Expr {
 	for _, arg := range call.Args {
 		bin, ok := arg.(*syntax.BinaryExpr)
@@ -40,9 +39,9 @@ func StringKeywordArg(call *syntax.CallExpr, name string) string {
 }
 
 // BoolKeywordArg reports whether a `name = True` keyword argument is
-// present with the literal `True` identifier. False covers both
-// "absent" and "= False"; callers that need to distinguish should use
-// KeywordArg directly.
+// present with the literal True identifier. False covers both absent
+// and `= False`; callers that need to distinguish should use
+// [KeywordArg] directly.
 func BoolKeywordArg(call *syntax.CallExpr, name string) bool {
 	if expr := KeywordArg(call, name); expr != nil {
 		if id, ok := expr.(*syntax.Ident); ok {
@@ -54,8 +53,8 @@ func BoolKeywordArg(call *syntax.CallExpr, name string) bool {
 
 // IntKeywordArg returns the literal int value of a `name = N` keyword
 // argument. The second return reports whether the kwarg was present
-// AND the value was an integer literal — distinct from "= 0" being
-// indistinguishable from absence.
+// and the value was an integer literal, so callers can distinguish
+// absent from `= 0`.
 func IntKeywordArg(call *syntax.CallExpr, name string) (int64, bool) {
 	if expr := KeywordArg(call, name); expr != nil {
 		if lit, ok := expr.(*syntax.Literal); ok {
@@ -68,8 +67,8 @@ func IntKeywordArg(call *syntax.CallExpr, name string) (int64, bool) {
 }
 
 // PositionalStrings returns each positional argument that is a
-// string literal, in source order. Non-positional (keyword) and
-// non-string-literal positional arguments are silently skipped.
+// string literal, in source order. Keyword arguments and non-string
+// positional arguments are silently skipped.
 func PositionalStrings(call *syntax.CallExpr) []string {
 	var out []string
 	for _, arg := range call.Args {
@@ -85,13 +84,12 @@ func PositionalStrings(call *syntax.CallExpr) []string {
 	return out
 }
 
-// IdentListKeywordArg returns the names of bare-Ident entries in a
-// list-valued keyword argument, in source order. The canonical use is
-// `provides = [GoInfo, GoArchive]` (provider references) and
-// `required_providers = [GoInfo]` — Bazel passes provider symbols as
-// Idents, not strings. Non-Ident entries (string literals, calls,
-// etc.) are silently skipped — same best-effort policy as the rest of
-// the attrs extractor.
+// IdentListKeywordArg returns the names of bare-ident entries in a
+// list-valued keyword argument, in source order. Non-ident entries
+// (string literals, calls, etc.) are silently skipped.
+//
+// Useful for kwargs whose values are symbol references rather than
+// strings, for example `provides = [Foo, Bar]`.
 func IdentListKeywordArg(call *syntax.CallExpr, name string) []string {
 	expr := KeywordArg(call, name)
 	if expr == nil {
@@ -110,10 +108,9 @@ func IdentListKeywordArg(call *syntax.CallExpr, name string) []string {
 	return out
 }
 
-// StringListKeywordArg returns the literal string entries of a list-
-// valued keyword argument, in source order. Non-literal entries are
-// silently skipped — the function returns the prefix that DID
-// statically resolve.
+// StringListKeywordArg returns the literal string entries of a
+// list-valued keyword argument, in source order. Non-literal entries
+// are silently skipped.
 func StringListKeywordArg(call *syntax.CallExpr, name string) []string {
 	expr := KeywordArg(call, name)
 	if expr == nil {

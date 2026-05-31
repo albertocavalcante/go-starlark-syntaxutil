@@ -5,21 +5,9 @@ import (
 	"strings"
 )
 
-// TestOrExamplePathSegments is the curated directory-basename list
-// shared by detectors that need to ignore test fixtures, examples,
-// or vendored third-party code.
-//
-// Used by:
-//   - hermetic.BuildFromSource filter (to drop test-fixture compilation calls)
-//   - bzlwalk macro emission (to drop test/example/vendor macros from
-//     the registry-page-grade list)
-//
-// Both consumers share this exact list. NOTE: hermetic's BFS check
-// also matches `tools/`/`tooling/` via the separate
-// isReleaseToolingPath helper — that's a stricter set used only for
-// the self-publish demotion. Macros do NOT exclude tools/, since
-// rules_go's go/tools/bazel_testing/def.bzl ships consumer-facing
-// macros from a path containing tools/.
+// TestOrExamplePathSegments lists directory basenames that callers
+// typically want to skip when scanning a tree (test fixtures,
+// examples, vendored third-party code).
 var TestOrExamplePathSegments = map[string]bool{
 	"test":              true,
 	"tests":             true,
