@@ -116,11 +116,18 @@ shellcheck:
 modernize:
     go fix ./...
 
-# Fail if `go fix` has any pending modernize suggestions. The -diff
-# flag both prints the patch and exits non-zero when the diff is
-# non-empty (per `go help fix`), so this recipe is just the call.
+# Early Go 1.26 prints patches with exit zero. Check both signals.
 modernize-check:
-    go fix -diff ./...
+    #!/usr/bin/env bash
+    set -euo pipefail
+    patch=$(mktemp)
+    trap 'rm "$patch"' EXIT
+    go fix -diff ./... | tee "$patch"
+    test ! -s "$patch"
+
+# Exercise both preview exit conventions even when CI uses a newer Go.
+test-modernize:
+    ./tools/test-modernize.sh
 
 # ============================================================================
 # Test
@@ -146,7 +153,7 @@ test-cover: _require-tools
 # ============================================================================
 
 # Full CI gate. Same recipe CI runs.
-check: fmt-check sh-fmt-check shellcheck vet lint modernize-check test-race
+check: fmt-check sh-fmt-check shellcheck vet lint test-modernize modernize-check test-race
 
 # Quick dev loop: format then re-run tests. Skips lint + modernize so
 # the iteration stays fast; CI is the eventual safety net.
