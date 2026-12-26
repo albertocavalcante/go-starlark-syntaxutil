@@ -11,9 +11,6 @@ timeout = "5m"
 tests = true
 modules-download-mode = "readonly"
 
-[issues]
-exclude-dirs = ["vendor"]
-
 [linters]
 default = "standard"
 enable = [
@@ -72,6 +69,7 @@ excludes = ["G104", "G115"]
 
 [linters.exclusions]
 generated = "lax"
+paths = ["^vendor/"]
 
 [[linters.exclusions.rules]]
 path = "_test\\.go"

@@ -74,6 +74,7 @@ vet:
 
 # golangci-lint (sync-tools must have been run at least once).
 lint: _require-tools
+    ./bin/golangci-lint config verify
     ./bin/golangci-lint run
 
 # Format every committed shell script. Skips vendor/ + bin/.
