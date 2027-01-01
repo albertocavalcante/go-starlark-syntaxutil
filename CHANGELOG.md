@@ -20,3 +20,9 @@ Initial release:
 - `topdict.go` — `CollectTopLevelDictBindings`
 - `paths.go` — `IsTestOrExamplePath`, `TestOrExamplePathSegments`
 - `provenance.go` — `ProvenanceFrom` (returns named ints; no struct)
+
+### Fixed
+
+- `ResolveLoadedFile` returns false for labels and caller paths that would
+  leave the module, and resolves `@@//` labels.
+- `IsTestOrExamplePath` splits on backslashes on every platform.

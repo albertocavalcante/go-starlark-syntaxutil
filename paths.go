@@ -1,9 +1,6 @@
 package syntaxutil
 
-import (
-	"path/filepath"
-	"strings"
-)
+import "strings"
 
 // TestOrExamplePathSegments lists directory basenames that callers
 // typically want to skip when scanning a tree (test fixtures,
@@ -26,7 +23,7 @@ var TestOrExamplePathSegments = map[string]bool{
 // known test/example/vendor directory name. Path is split on forward
 // slashes; backslashes are normalized first.
 func IsTestOrExamplePath(p string) bool {
-	for seg := range strings.SplitSeq(filepath.ToSlash(p), "/") {
+	for seg := range strings.SplitSeq(strings.ReplaceAll(p, `\`, "/"), "/") {
 		if TestOrExamplePathSegments[seg] {
 			return true
 		}
