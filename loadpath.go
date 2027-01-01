@@ -1,6 +1,7 @@
 package syntaxutil
 
 import (
+	"io/fs"
 	"path"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,11 @@ import (
 // can't be resolved without the external repo on disk) or for
 // unrecognized syntaxes.
 //
+// A true result never leaves the module. ok is false when the package or
+// target of the label is absolute, has a "..", "." or empty element, or
+// contains a backslash or a colon. A caller path is cleaned first and,
+// for a relative label, its directory is checked the same way.
+//
 // Forms handled (caller is "pkg/sub/defs.bzl"):
 //
 //	":foo.bzl"          -> "pkg/sub/foo.bzl"
@@ -21,12 +27,14 @@ import (
 //	"//:foo.bzl"        -> "foo.bzl"
 //	"//foo.bzl"         -> "foo.bzl"
 //	"@//pkg:foo.bzl"    -> "pkg/foo.bzl"
+//	"@@//pkg:foo.bzl"   -> "pkg/foo.bzl"
 //	"@external//..."    -> bail
 //	"@@external//..."   -> bail
 func ResolveLoadedFile(callerRelPath, loadPath string) (string, bool) {
-	// "@//pkg:..." is the canonical-name-of-this-module form; treat as local.
-	if strings.HasPrefix(loadPath, "@//") {
-		loadPath = loadPath[1:]
+	// "@//pkg:..." and the canonical "@@//pkg:..." name this module; treat
+	// both as local.
+	if strings.HasPrefix(loadPath, "@//") || strings.HasPrefix(loadPath, "@@//") {
+		loadPath = strings.TrimLeft(loadPath, "@")
 	}
 	if strings.HasPrefix(loadPath, "@") {
 		return "", false // external repository
@@ -53,11 +61,18 @@ func ResolveLoadedFile(callerRelPath, loadPath string) (string, bool) {
 		return "", false
 	}
 
-	if file == "" {
+	if !isModulePath(file) || (pkg != "" && !isModulePath(pkg)) {
 		return "", false
 	}
 	if pkg == "" {
 		return file, true
 	}
 	return path.Join(pkg, file), true
+}
+
+// isModulePath reports whether p names something strictly below a directory.
+// A backslash and a colon are refused because Windows reads them as a
+// separator and a drive letter.
+func isModulePath(p string) bool {
+	return p != "." && fs.ValidPath(p) && !strings.ContainsAny(p, `\:`)
 }

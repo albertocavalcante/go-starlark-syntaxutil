@@ -248,6 +248,29 @@ func TestResolveLoadedFile(t *testing.T) {
 		{"anywhere.bzl", "//foo.bzl", "foo.bzl", true},
 		// Bazel 7+ canonical-local form.
 		{"anywhere.bzl", "@//pkg:foo.bzl", "pkg/foo.bzl", true},
+		// Canonical label of the main repository.
+		{"pkg/a.bzl", "@@//pkg:foo.bzl", "pkg/foo.bzl", true},
+		// Nothing may resolve outside the module.
+		{"pkg/a.bzl", "//../../etc:x.bzl", "", false},
+		{"pkg/a.bzl", "//pkg:../../../x.bzl", "", false},
+		{"pkg/a.bzl", "@//../etc:x.bzl", "", false},
+		{"pkg/a.bzl", "@@//..:x.bzl", "", false},
+		{"a.bzl", ":../../x.bzl", "", false},
+		{"pkg/a.bzl", "//:/etc/x.bzl", "", false},
+		{"pkg/a.bzl", "///etc/x.bzl", "", false},
+		{"pkg/a.bzl", "///etc:x.bzl", "", false},
+		{"pkg/a.bzl", `//:..\..\x.bzl`, "", false},
+		{"pkg/a.bzl", `//..\..:x.bzl`, "", false},
+		{"../outside/a.bzl", ":x.bzl", "", false},
+		{"/abs/a.bzl", ":x.bzl", "", false},
+		{"pkg/a.bzl", "//pkg:.", "", false},
+		// A Windows drive path is absolute there.
+		{"p/a.bzl", "//:C:/x.bzl", "", false},
+		{"a.bzl", "//:C:x.bzl", "", false},
+		{"C:/p/a.bzl", ":x.bzl", "", false},
+		{"pkg/a.bzl", "//.:x.bzl", "", false},
+		// A caller path is cleaned before it is used.
+		{"./pkg/a.bzl", ":x.bzl", "pkg/x.bzl", true},
 		// External — bails.
 		{"anywhere.bzl", "@external//pkg:foo.bzl", "", false},
 		{"anywhere.bzl", "@@external//pkg:foo.bzl", "", false},
@@ -278,6 +301,9 @@ func TestIsTestOrExamplePath(t *testing.T) {
 		{"vendor/foo.bzl", true},
 		{"third_party/foo.bzl", true},
 		{"testdata/foo.bzl", true},
+		// Backslash separators, on every platform.
+		{`pkg\test\x.bzl`, true},
+		{`pkg\sub\x.bzl`, false},
 		{"e2e/foo.bzl", true},
 		// NOT in the list — kept.
 		{"tools/foo.bzl", false}, // tools/ is BFS-only, NOT macro filter
