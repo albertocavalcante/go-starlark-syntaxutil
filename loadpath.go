@@ -13,9 +13,10 @@ import (
 // can't be resolved without the external repo on disk) or for
 // unrecognized syntaxes.
 //
-// A true result never leaves the module: ok is false for a label or
-// caller path that is absolute, has a "..", "." or empty element, or
-// (in the label) contains a backslash.
+// A true result never leaves the module. ok is false when the package or
+// target of the label is absolute, has a "..", "." or empty element, or
+// contains a backslash or a colon. A caller path is cleaned first and,
+// for a relative label, its directory is checked the same way.
 //
 // Forms handled (caller is "pkg/sub/defs.bzl"):
 //
@@ -70,7 +71,8 @@ func ResolveLoadedFile(callerRelPath, loadPath string) (string, bool) {
 }
 
 // isModulePath reports whether p names something strictly below a directory.
-// A backslash is refused because Windows reads it as a separator.
+// A backslash and a colon are refused because Windows reads them as a
+// separator and a drive letter.
 func isModulePath(p string) bool {
-	return p != "." && fs.ValidPath(p) && !strings.Contains(p, `\`)
+	return p != "." && fs.ValidPath(p) && !strings.ContainsAny(p, `\:`)
 }

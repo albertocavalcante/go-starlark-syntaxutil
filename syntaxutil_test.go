@@ -264,6 +264,10 @@ func TestResolveLoadedFile(t *testing.T) {
 		{"../outside/a.bzl", ":x.bzl", "", false},
 		{"/abs/a.bzl", ":x.bzl", "", false},
 		{"pkg/a.bzl", "//pkg:.", "", false},
+		// A Windows drive path is absolute there.
+		{"p/a.bzl", "//:C:/x.bzl", "", false},
+		{"a.bzl", "//:C:x.bzl", "", false},
+		{"C:/p/a.bzl", ":x.bzl", "", false},
 		{"pkg/a.bzl", "//.:x.bzl", "", false},
 		// A caller path is cleaned before it is used.
 		{"./pkg/a.bzl", ":x.bzl", "pkg/x.bzl", true},
